@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gửi Thu Thùy 2027</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #000; overflow: hidden }
+  canvas { display: block; width: 100vw; height: 100vh; height: 100dvh }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<script>
+// ====== SỬA Ở ĐÂY ======
+const COUNTDOWN = ['5', '4', '3', '2', '1'];
+const MESSAGES = [
+  'Gửi Thu Thùy',
+  'Cảm ơn Thùy đã đi cùng anh suốt năm qua',
+  'Năm mới bớt lo âu, thêm nhiều tiếng cười',
+  'Muốn đi đâu, ăn gì, cứ gọi anh',
+  'Năm nay, năm sau, vẫn là Thu Thùy nhé ♥'
+];
+const COLOR = '#cfe8ff';   // màu chữ
+const HOLD = 4000;         // mỗi câu hiện bao lâu (ms)
+// =======================
+
+const c = document.getElementById('c'), ctx = c.getContext('2d');
+const scenes = [...COUNTDOWN, ...MESSAGES];
+const rand = (a, b) => a + Math.random() * (b - a);
+let W, H, D, dots = [], sparks = [], current = 0;
+
+function resize() {
+  D = Math.min(devicePixelRatio || 1, 2);
+  W = c.width = innerWidth * D;
+  H = c.height = innerHeight * D;
+}
+
+// Tự xuống dòng và chọn cỡ chữ lớn nhất vừa màn hình
+function layout(g, text) {
+  for (let size = Math.min(W, H) * 0.5; ; size *= 0.93) {
+    g.font = `bold ${size}px Arial, sans-serif`;
+    const lines = [];
+    let line = '';
+    for (const word of text.split(' ')) {
+      const next = line ? line + ' ' + word : word;
+      if (line && g.measureText(next).width > W * 0.88) { lines.push(line); line = word; }
+      else line = next;
+    }
+    lines.push(line);
+    const fits = lines.every(l => g.measureText(l).width <= W * 0.88);
+    if ((fits && lines.length * size * 1.3 < H * 0.6) || size < 12) return { lines, size };
+  }
+}
+
+// Vẽ chữ ra canvas ẩn, lấy các điểm có màu làm đích cho hạt sáng
+function showText(text) {
+  const off = document.createElement('canvas');
+  off.width = W; off.height = H;
+  const g = off.getContext('2d');
+  const { lines, size } = layout(g, text);
+  g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  lines.forEach((l, i) => g.fillText(l, W / 2, H / 2 + (i - (lines.length - 1) / 2) * size * 1.3));
+
+  const px = g.getImageData(0, 0, W, H).data, targets = [];
+  const gap = Math.max(2, Math.round(size / 22));
+  for (let y = 0; y < H; y += gap)
+    for (let x = 0; x < W; x += gap)
+      if (px[(y * Math.floor(W) + x) * 4 + 3] > 128) targets.push([x, y]);
+
+  targets.sort(() => Math.random() - 0.5);
+  dots = targets.map(([tx, ty], i) => {
+    const d = dots[i] || { x: rand(0, W), y: rand(0, H) };
+    return { x: d.x, y: d.y, tx, ty, r: gap * 0.72, v: rand(0.06, 0.14) };
+  });
+}
+
+function firework() {
+  const x = rand(W * 0.1, W * 0.9), y = rand(H * 0.08, H * 0.4), hue = rand(0, 360);
+  for (let i = 0; i < 60; i++) {
+    const a = rand(0, Math.PI * 2), s = rand(0.5, 4) * D;
+    sparks.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: 1, hue });
+  }
+}
+
+function draw() {
+  ctx.fillStyle = 'rgba(0,0,0,.25)';
+  ctx.fillRect(0, 0, W, H);
+
+  sparks = sparks.filter(s => (s.life -= 0.014) > 0);
+  for (const s of sparks) {
+    s.x += s.vx; s.y += s.vy; s.vx *= 0.98; s.vy = s.vy * 0.98 + 0.03 * D;
+    ctx.fillStyle = `hsla(${s.hue},100%,70%,${s.life})`;
+    ctx.fillRect(s.x, s.y, 2 * D, 2 * D);
+  }
+
+  ctx.fillStyle = COLOR;
+  for (const d of dots) {
+    d.x += (d.tx - d.x) * d.v; d.y += (d.ty - d.y) * d.v;
+    ctx.fillRect(d.x, d.y, d.r, d.r);
+  }
+  requestAnimationFrame(draw);
+}
+
+function play(i) {
+  current = i;
+  showText(scenes[i]);
+  if (i < scenes.length - 1)
+    setTimeout(play, i < COUNTDOWN.length ? 1000 : HOLD, i + 1);
+}
+
+addEventListener('resize', () => { resize(); showText(scenes[current]); });
+addEventListener('pointerdown', firework);            // chạm màn hình để bắn pháo hoa
+setInterval(() => { if (!document.hidden && current >= COUNTDOWN.length) firework(); }, 900);
+
+resize();
+draw();
+play(0);
+</script>
+</body>
+</html>
