@@ -6,7 +6,7 @@
 <title>Gửi Thu Thùy 2027</title>
 <style>
   html, body { margin: 0; height: 100%; background: #0a0208; overflow: hidden }
-  canvas { display: block; width: 100vw; height: 100vh; height: 100dvh }
+  canvas { position: fixed; top: 0; left: 0; transform-origin: 0 0; touch-action: none }
 </style>
 </head>
 <body>
@@ -16,21 +16,25 @@
 const COUNTDOWN = ['5', '4', '3', '2', '1'];
 // 'TIM' = hiện một trái tim lớn đang đập
 const MESSAGES = [
+  'Thùy này',
+  'Có mấy điều bình thường anh ít khi nói',
+  'Năm qua có những hôm mệt, nhắn với em vài câu là anh thấy nhẹ đi',
+  'Chắc em không để ý, nhưng anh thì nhớ',
+  'Anh biết anh còn nóng tính, còn trẻ con',
+  'Nhiều lúc làm em buồn',
+  'Nhưng em vẫn chọn ở lại',
+  'Cho anh cơ hội sửa đổi bản thân, để xứng đáng với em hơn',
+  'Cảm ơn em vì điều đó',
+  'Năm mới, anh mong em bớt phải gồng mình',
+  'Chuyện gì khó thì mình cùng tính',
+  'Năm sau không cần phải rực rỡ',
+  'Cuối năm nhìn lại, mình vẫn còn nhau là được',
   'TIM',
   'Chúc mừng năm mới, Thu Thùy',
-  'Cảm ơn em vì một năm đã ở bên anh',
-  'Cảm ơn cả những lúc em giận mà vẫn không bỏ anh',
-  'Năm mới chúc em bình an, làm gì cũng thuận',
-  'Chúc em ăn ngon, ngủ đủ, bớt lo nghĩ',
-  'Chúc em luôn được là chính mình',
-  'Ngày vui thì kể anh nghe, ngày buồn thì có anh ở đây',
-  'Còn anh chỉ ước một điều',
-  'Năm sau vẫn được đón giao thừa cùng em',
-  'TIM',
-  'Anh yêu em, Thu Thùy ♥'
+  'Anh yêu em ♥'
 ];
 const COLORS = ['#fff3f8', '#ffb3d1', '#ff6fa5'];  // màu chữ, từ trên xuống
-const HOLD = 4200;                                 // mỗi câu hiện bao lâu (ms)
+const HOLD = 4600;                                 // mỗi câu hiện bao lâu (ms)
 // =======================
 
 const c = document.getElementById('c'), ctx = c.getContext('2d');
@@ -38,6 +42,7 @@ const scenes = [...COUNTDOWN, ...MESSAGES];
 const rand = (a, b) => a + Math.random() * (b - a);
 const pick = a => a[Math.floor(Math.random() * a.length)];
 let W, H, D, dots = [], sparks = [], rockets = [], hearts = [];
+let sideways = false;
 let current = 0, startAt = 0, textLayer, fill, last = 0;
 
 // Đường viền trái tim, bán kính khoảng 1
@@ -56,8 +61,13 @@ function heartPath(g, x, y, r) {
 
 function resize() {
   D = Math.min(devicePixelRatio || 1, 2);
-  W = c.width = Math.floor(innerWidth * D);
-  H = c.height = Math.floor(innerHeight * D);
+  // Màn nhỏ đang cầm dọc: tự xoay cả trang nằm ngang (chạy được cả khi máy khóa xoay)
+  sideways = innerWidth < 768 && innerHeight > innerWidth;
+  const w = sideways ? innerHeight : innerWidth, h = sideways ? innerWidth : innerHeight;
+  W = c.width = Math.floor(w * D);
+  H = c.height = Math.floor(h * D);
+  c.style.width = w + 'px'; c.style.height = h + 'px';
+  c.style.transform = sideways ? `translateX(${innerWidth}px) rotate(90deg)` : 'none';
   hearts = Array.from({ length: 16 }, () => newHeart(rand(0, H)));
 }
 
@@ -202,7 +212,9 @@ function play(i) {
 }
 
 addEventListener('resize', () => { resize(); showScene(current); });
-addEventListener('pointerdown', e => explode(e.clientX * D, e.clientY * D)); // chạm đâu nổ pháo hoa ở đó
+c.addEventListener('pointerdown', e => sideways
+  ? explode(e.clientY * D, (innerWidth - e.clientX) * D)
+  : explode(e.clientX * D, e.clientY * D)); // chạm đâu nổ pháo hoa ở đó
 setInterval(() => {
   if (!document.hidden && current >= COUNTDOWN.length) { launch(); if (current === scenes.length - 1) launch(); }
 }, 1000);
